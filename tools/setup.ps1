@@ -28,7 +28,10 @@ foreach ($p in $pins) {
     if ($p.patches) {
         $pd = Join-Path $root $p.patches
         Get-ChildItem $pd -Filter '*.patch' -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
-            git -C $dir apply $_.FullName
+            # FFNx's pinned renderer.cpp is CRLF, but the checked-in patch context is LF.
+            $applyArgs = @('apply')
+            if ($p.name -eq 'FFNx') { $applyArgs += '--ignore-space-change' }
+            git -C $dir @applyArgs $_.FullName
             if (-not $?) { throw "patch $($_.Name) failed on $($p.name)" }
             Write-Host "  applied $($p.name)/$($_.Name)"
         }
