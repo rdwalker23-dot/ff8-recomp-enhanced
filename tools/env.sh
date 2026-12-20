@@ -17,7 +17,8 @@ if [ -z "${ANDROID_SDK_ROOT:-}" ]; then
 fi
 ANDROID_SDK_ROOT="$(_ff7_unix "$ANDROID_SDK_ROOT")"
 FF7_NDK_VERSION="${FF7_NDK_VERSION:-28.2.13676358}"
-NDK="${ANDROID_NDK_ROOT:-$ANDROID_SDK_ROOT/ndk/$FF7_NDK_VERSION}"
+# Keep Windows drive letters for native tools without backslashes that sh treats as escapes.
+NDK="$(cygpath -m "${ANDROID_NDK_ROOT:-$ANDROID_SDK_ROOT/ndk/$FF7_NDK_VERSION}")"
 NDK_BIN="$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin"
 ADB="$ANDROID_SDK_ROOT/platform-tools/adb.exe"
 [ -x "$ADB" ] || ADB="$(command -v adb 2>/dev/null || echo adb)"
