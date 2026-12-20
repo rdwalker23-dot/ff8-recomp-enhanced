@@ -11,6 +11,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <chrono>
+#include <atomic>
+#include "smart_battle.h"
 #include <unistd.h>
 #include "common.h"
 #include "globals.h"
@@ -111,6 +113,8 @@ int ff8_draw_hook(int attacker, int target, int spell) {
 // 0: 2x on / off (as before); 1: 1.5x, 2x, 3x, then back to 1x;
 // 2: 1.5x on / off.
 int g_ff8_speed_steps = 0;
+std::atomic<bool> g_smart_battle{false};
+std::atomic<bool> g_smart_choosing{false};
 
 // The battle's party records (1.02 US): the 0x44-byte ones beside the ATB gauge, and the
 // 0x440-byte character records (HP +0x10, Limit gauge +0x1B).
@@ -185,6 +189,8 @@ void ff8_read_defaults() {
         } else if (!std::strcmp(key, "draw")) {
             const int g = std::atoi(val);
             if (g >= 1 && g <= 100) g_draw_mult = g;
+        } else if (!std::strcmp(key, "smartbattle")) {
+            g_smart_battle.store(!std::strcmp(val, "on"));
         } else if (!std::strcmp(key, "speedsteps")) {
             const int g = std::atoi(val);
             if (g >= 0 && g <= 2) g_ff8_speed_steps = g;
@@ -227,9 +233,17 @@ void GameHacks::companionSetSpeed(double speed) {
     show_popup_msg(TEXTCOLOR_LIGHT_BLUE, "Speed: %gx", speed);
 }
 
+// Enhanced: FFNx's clock uses the effective multiplier, but the button and
+// icon still see the selected multiplier. No popup on automatic changes.
+extern "C" bool ff8_smart_controls_enabled() { return g_smart_battle.load(); }
+extern "C" double ff8_smart_effective_speed(double selected) {
+    return ff8_smart::effective_speed(selected, g_smart_battle.load(), g_smart_choosing.load());
+}
+extern "C" uint64_t ff8_smart_menu_context();
+
 // FF8's Speed button (companion.cpp command 1), as Settings > Battles > Speed button says (#18).
 extern "C" void ff8_boosters_speed_button() {
-    const double now = gamehacks.companionSpeedhackEnabled() ? gamehacks.getCurrentSpeedhack() : 1.0;
+    const double now = gamehacks.companionRequestedSpeed();
     double next;
     if (g_ff8_speed_steps == 1) next = now < 1.25 ? 1.5 : now < 1.75 ? 2.0 : now < 2.5 ? 3.0 : 1.0;
     else next = now > 1.01 ? 1.0 : g_ff8_speed_steps == 2 ? 1.5 : 2.0;
@@ -440,6 +454,13 @@ extern "C" int ff7_booster_no_encounters() { return gamehacks.companionBattlesWa
 // FF8, once per frame on the game thread (companion.cpp).
 extern "C" void ff8_boosters_frame() {
     if (!g_inited) { g_inited = true; ff8_read_defaults(); }
+    if (g_smart_battle.load()) {
+        // Work out the state on the game thread; the clock may be read elsewhere.
+        const auto *m = getmode_cached();
+        const bool choosing = m && (m->driver_mode == MODE_MENU ||
+            (m->driver_mode == MODE_BATTLE && ff8_smart_menu_context() != 0));
+        g_smart_choosing.store(choosing);
+    }
     ff8_rumble_frame();   // the game's own vibration (#36, vibration_ff8.cpp)
 }
 

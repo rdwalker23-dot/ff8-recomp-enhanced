@@ -157,6 +157,24 @@ void press(unsigned short b, bool fin) { ff7_platform_pad_inject(b); g.phase = 1
 
 }  // namespace
 
+// Enhanced: identify the interactive window independently of the companion's
+// rendering and of the hand's position. This also works with the original top
+// screen menu. Use only the existing, mapped battle state addresses.
+extern "C" uint64_t ff8_smart_menu_context() {
+    struct game_mode *m = getmode_cached();
+    if (!m || m->driver_mode != MODE_BATTLE) return 0;
+    int slot;
+    if (!menu_open(&slot)) return 0;
+    const unsigned st = rd<uint8_t>(k_state);
+    if (st != 7 && st != 0x16) return 0;
+    uint32_t handler = st == 0x16 ? rd<uint32_t>(k_list) : 0;
+    // Magic/item/GF lists use the same handler while their target window opens.
+    const unsigned phase = st == 0x16 && handler > 0x400000
+        ? rd<uint8_t>(k_list + 0x14) : 0;
+    return (uint64_t(slot + 1) << 56) | (uint64_t(st) << 48)
+         | (uint64_t(phase) << 32) | handler;
+}
+
 // From CompanionView (any thread): kind 1 command (a: row), 2 Limit, 4 list entry (a: index),
 // 5 target (a: slot, 0-2 party, 3-7 enemies), 6 Back, 7 Draw's spell (a: row), 8 Stock (0) or Cast (1).
 extern "C" void ff8_bm_tap(int kind, int a, int) {

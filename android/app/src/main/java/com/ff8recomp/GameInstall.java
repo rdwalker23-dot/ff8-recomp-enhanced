@@ -753,7 +753,7 @@ final class GameInstall {
 
     /** files/boosters.txt for src/ffnx_port/boosters.cpp: the game boosters a game starts with. */
     void writeBoosters(int speed, boolean noEncounters, boolean battlePlus, boolean frameSkip, boolean saveAnywhere, int gil,
-                       int exp, int ap, boolean autofire, int rumble, int draw, int speedSteps, boolean catchUp) throws IOException {
+                       int exp, int ap, boolean autofire, int rumble, int draw, int speedSteps, boolean catchUp, boolean smartBattle) throws IOException {
         String s = "speed=" + speed + "\nencounters=" + (noEncounters ? "off" : "on") + "\nbattle=" + (battlePlus ? "on" : "off")
                 + "\nframeskip=" + (frameSkip ? "on" : "off") + "\n"
                 + "saveanywhere=" + (saveAnywhere ? "on" : "off") + "\n"   // src/host/ff8_hext.cpp, at boot
@@ -763,6 +763,7 @@ final class GameInstall {
                 + "rumble=" + rumble + "\n"                               // 0 off, 1 light, 2 strong (rumble.cpp)
                 + "draw=" + draw + "\n"                                   // FF8: Draw > Stock times this (#21)
                 + "speedsteps=" + speedSteps + "\n"                       // FF8: the Speed button's steps (#18)
+                + "smartbattle=" + (smartBattle ? "on" : "off") + "\n"
                 + "catchup=" + (catchUp ? "on" : "off") + "\n";           // normal speed: skip frames to keep it (FF7Recomp #124)
         try (OutputStream o = new FileOutputStream(new File(files, "boosters.txt"))) { o.write(s.getBytes(StandardCharsets.UTF_8)); }
     }

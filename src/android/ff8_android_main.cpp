@@ -20,6 +20,7 @@
 #include <string>
 #include "ff8_boot.h"
 #include "ff8_pad_remap.h"
+#include "../ffnx_port/smart_battle.h"
 
 namespace {
 
@@ -200,6 +201,8 @@ extern "C" uint32_t hle_first_hwnd(void);
 extern "C" void ff7_platform_pad_autofire(int on) { g_autofire.store(on != 0); }
 
 extern "C" unsigned short ff8_bm_filter_pad(unsigned short buttons) __attribute__((weak));
+extern "C" bool ff8_smart_controls_enabled() __attribute__((weak));
+extern "C" uint64_t ff8_smart_menu_context() __attribute__((weak));
 
 extern "C" int ff7_platform_pad_state(unsigned index, ff7_pad_state *out) {
     if (index != 0) return 0;          // the Thor's built-in controls (and any paired pad) are pad 0
@@ -230,6 +233,15 @@ extern "C" int ff7_platform_pad_state(unsigned index, ff7_pad_state *out) {
         static unsigned short logged;
         if (to != g_inject && logged != g_inject) { logged = g_inject; std::fprintf(stderr, "[pad] press %04X sent as %04X (the game's button mapping)\n", g_inject, to); }
         out->buttons |= to;
+    }
+    // Enhanced: apply after physical and companion input are combined so a
+    // single held OK cannot also confirm the newly opened target window.
+    if (running_ff8() && ff8_smart_controls_enabled && ff8_smart_controls_enabled()
+            && ff8_smart_menu_context) {
+        static ff8_smart::ConfirmGate gate;
+        constexpr unsigned short confirm = 0x1000;  // FF8 XInput confirm
+        if (!gate.allow(ff8_smart_menu_context(), (out->buttons & confirm) != 0))
+            out->buttons &= (unsigned short)~confirm;
     }
     // Customize's waits (#42; see k_cfg_wait): FF7's Config menu at an FF7 address, which in
     // FF8 is the game's own data (reading it masked presses, and the reset below wrote it)

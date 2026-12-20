@@ -2445,7 +2445,7 @@ public class LauncherActivity extends Activity {
             col.addView(heading("Storage"));
             col.addView(text("Where your game files, mods, saves and save states are kept. Moving them takes a few "
                     + "minutes; the built game itself always stays in internal storage. A custom folder (for example "
-                    + "/sdcard/FF8Recomp) is easy to back up or sync, and needs Android's \"All files access\".", 14, DIM));
+                    + "/sdcard/FF8RecompEnhanced) is easy to back up or sync, and needs Android's \"All files access\".", 14, DIM));
             RadioGroup sg = new RadioGroup(this);
             int place = Storage.place(this);
             File custom = Storage.customRoot(this);
@@ -2607,6 +2607,8 @@ public class LauncherActivity extends Activity {
             // #18: what the Speed button (bottom screen, or the button chosen for it) steps through
             col.addView(choiceRow("Speed button\nWhat the Speed button on the second screen's game panel steps through.",
                     new String[] { "2× on / off   ", "1.5×, 2×, 3×   ", "1.5× on / off   " }, new int[] { 0, 1, 2 }, "speed_steps", 0));
+            col.addView(choiceRow("Smart Battle Speed (experimental)\nKeep menus at normal speed and require a new confirm at each battle window.",
+                    new String[] { "Off", "On" }, new int[] { 0, 1 }, "smart_battle", 0));
         }
         col.addView(space(16));
         col.addView(heading("Display"));
@@ -3269,7 +3271,7 @@ public class LauncherActivity extends Activity {
 
     /** FF7Recomp 2.0.31: Android's folder picker will not open Android/data, so a copy made there is found here. */
     private static final String APP_FOLDER_HINT = "Copying from a PC over USB? Put the \"FINAL FANTASY VIII\" (or "
-            + "\"FINAL FANTASY VIII Remastered\") folder in Android/data/com.ff8recomp/files/game: FF8Recomp finds it there "
+            + "\"FINAL FANTASY VIII Remastered\") folder in Android/data/com.ff8recomp.enhanced/files/game: FF8Recomp finds it there "
             + "by itself (Android does not let the folder picker open Android/data, so don't pick it there).";
 
     private View gamePage() {
@@ -3502,7 +3504,7 @@ public class LauncherActivity extends Activity {
         if (have) col.addView(small("Shader settings…", v -> slangParams(cur)));
         if (have) col.addView(small("Turn the shader off", v -> { prefs.edit().putString("slang_preset", "").apply(); show("settings"); }));
         if (pack) col.addView(small("Download RetroArch shaders again", v -> slangDownload()));
-        col.addView(text("Your own presets work too: copy their folder into Android/data/com.ff8recomp/files/shaders.", 13, DIM));
+        col.addView(text("Your own presets work too: copy their folder into Android/data/com.ff8recomp.enhanced/files/shaders.", 13, DIM));
     }
 
     private void slangDownload() {
@@ -4573,7 +4575,7 @@ public class LauncherActivity extends Activity {
                                   FF7_CONTROLLER_EXTRAS && prefs.getBoolean("autofire", false),
                                   prefs.getInt("rumble", 0),
                                   Math.max(1, Math.min(10, prefs.getInt("draw", 1))), prefs.getInt("speed_steps", 0),   // FF8 #21, #18
-                                  prefs.getBoolean("catch_up", true));
+                                  prefs.getBoolean("catch_up", true), prefs.getInt("smart_battle", 0) == 1);
             install.writeCompanion("off");   // battle windows stay on the top screen
             // the second screen's panels off (FF8: not yet): landscape, nothing on another display
             final boolean panels = SECOND_SCREEN;

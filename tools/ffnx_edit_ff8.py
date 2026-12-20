@@ -828,3 +828,20 @@ FF8_EDITS += [
      '\t\tif (sample_count <= 0 && aSamplesToRead > 0 && !(mFlags & AudioSourceInstance::LOOPING)) mOffset = mParent->mSampleCount;   // FF7Recomp (#116): the data ran out, so it has ended\n'
      '#endif\n'),
 ]
+
+
+# Enhanced: the FFNx speed clock sees 1x while a menu takes input. The
+# configured booster value is retained for the Speed button and indicator.
+FF8_EDITS += [
+    ('gamehacks.cpp',
+     'double GameHacks::getCurrentSpeedhack()\n{\n\treturn speedhack_enabled ? speedhack_current_speed : 1.0;\n}',
+     '#ifdef FFNX_ANDROID\n'
+     'extern "C" double ff8_smart_effective_speed(double selected);\n'
+     '#endif\n'
+     'double GameHacks::getCurrentSpeedhack()\n{\n'
+     '\tconst double selected = speedhack_enabled ? speedhack_current_speed : 1.0;\n'
+     '#ifdef FFNX_ANDROID\n'
+     '\tif (ff8) return ff8_smart_effective_speed(selected);\n'
+     '#endif\n'
+     '\treturn selected;\n}'),
+]

@@ -1433,6 +1433,7 @@ EDITS = [
      '#ifdef FFNX_ANDROID\n'
      '\tvoid companionToggleSpeedhack();   // FF7Recomp: the bottom screen (src/ffnx_port/companion.cpp)\n'
      '\tbool companionSpeedhackEnabled() const { return speedhack_enabled; }\n'
+     '\tdouble companionRequestedSpeed() const { return speedhack_enabled ? speedhack_current_speed : 1.0; }\n'
      # Game boosters (docs/ROADMAP.md M8, src/ffnx_port/boosters.cpp): speed 1x/2x/3x and
      # random battles on/off are FFNx's speed hack and battle mode, set from the bottom screen
      # and the launcher; battle enhancement is ours. (In this edit, not a second one anchored

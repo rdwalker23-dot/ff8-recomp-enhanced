@@ -46,7 +46,7 @@ import java.util.zip.ZipOutputStream;
  * commands run (0.1.59 ran logcat; some phones began calling the app harmful).
  */
 final class Reports {
-    static final String ISSUES = "https://github.com/bhuiyah/ff8-recomp-android/issues/new";
+    static final String ISSUES = "https://github.com/rdwalker23-dot/ff8-recomp-enhanced/issues/new";
     private static final long MAX_LOG = 16L << 20;   // the end of a log larger than this
 
     private Reports() {}
