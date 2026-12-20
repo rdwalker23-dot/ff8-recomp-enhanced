@@ -23,6 +23,12 @@ foreach ($p in $pins) {
     git -C $dir fetch -q origin
     git -C $dir reset -q --hard
     git -C $dir clean -qfd
+    # A pinned commit may be available from GitHub without appearing in the clone's branch refs.
+    git -C $dir rev-parse --verify --quiet "$($p.rev)^{tree}" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        git -C $dir fetch -q origin $p.rev
+        if ($LASTEXITCODE -ne 0) { throw "fetch $($p.name)@$($p.rev) failed" }
+    }
     git -C $dir checkout -q $p.rev
     if (-not $?) { throw "checkout $($p.name)@$($p.rev) failed" }
     if ($p.patches) {
