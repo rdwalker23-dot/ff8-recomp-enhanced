@@ -5,6 +5,7 @@ on:
     branches:
       - enhanced-phase1
       - fix/enhanced-apk-build
+      - feature/top-menu-portraits
   workflow_dispatch:
 
 permissions:
@@ -59,6 +60,12 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Werror tests/smart_battle/test_smart_battle.cpp -o smart-battle-test.exe
           ./smart-battle-test.exe
           py -I -m py_compile tools/ffnx_edit_android.py tools/ffnx_edit_ff8.py
+      - name: Test pause-menu portrait geometry
+        shell: bash
+        run: |
+          mkdir -p portrait-tests
+          javac -Xlint:all -Werror -d portrait-tests android/app/src/main/java/com/ff8recomp/PauseMenuLayout.java tests/pause_menu/PauseMenuLayoutTest.java
+          java -cp portrait-tests com.ff8recomp.PauseMenuLayoutTest
       - name: Build APK from source
         shell: bash
         run: |
@@ -67,7 +74,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FF8Recomp-Enhanced-Phase1-APK
+          name: FF8Recomp-Pause-Menu-Portraits-Preview-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

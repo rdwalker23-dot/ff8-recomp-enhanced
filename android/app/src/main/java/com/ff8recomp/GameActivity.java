@@ -977,6 +977,16 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         int aspect = getIntent().getIntExtra("aspect", 2);
         gameFrame = new AspectFrame(this, aspect == 0 || aspect == 4 ? 3f / 4f : 9f / 16f);   // 4: 4:3 (#14)
         gameFrame.addView(view);
+        // Panels mode on the real second display. Leave the bottom layout and all input alone.
+        DisplayManager availableDisplays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (!getIntent().getBooleanExtra("ds_view", false) && availableDisplays != null
+                && availableDisplays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).length > 0) {
+            gameFrame.addView(new PauseMenuPortraitView(this, view,
+                    () -> companion != null && companion.isShowing() && !isInPictureInPictureMode()),
+                    new android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         // "Stretch to fill" (aspect 3): the game renders 16:9 and Android scales its buffer to
         // the whole screen, so screens wider than 16:9 (phones, 21:9) have no side bars.
         if (aspect == 3) view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {

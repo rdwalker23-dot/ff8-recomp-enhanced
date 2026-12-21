@@ -5,12 +5,12 @@ android {
     compileSdk 35
     ndkVersion '28.2.13676358'
     defaultConfig {
-        // Separate package: can be tested alongside the official app. Keep the JNI namespace.
-        applicationId 'com.ff8recomp.enhanced'
+        // Separate from both the official app and Phase 1 APK; no signing or save replacement.
+        applicationId 'com.ff8recomp.enhanced.portraits'
         minSdk 29
         targetSdk 35
         versionCode 157
-        versionName '0.4.31-enhanced.1'
+        versionName '0.4.31-portraits.preview1'
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', "-DFF7_BUNDLE_GAME=${project.findProperty('bundleGame') ?: 'OFF'}" } }
     }
