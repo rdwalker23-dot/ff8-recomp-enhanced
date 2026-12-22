@@ -70,7 +70,7 @@ public class LauncherActivity extends Activity {
      *  four times). 1 is the game's own speed; frame generation is what makes it smooth. */
     private static final int FPS_DEFAULT = 1;
 
-    private static final int PICK_GAME = 1, PICK_IRO = 2, PICK_FOLDER = 3, PICK_PSX = 4, PICK_STORAGE = 5, PICK_LOSSLESS = 6, PICK_CHOCOBO = 7, PICK_SHORTCUT_ICON = 8, PICK_MODS_FOLDER = 9;
+    private static final int PICK_GAME = 1, PICK_IRO = 2, PICK_FOLDER = 3, PICK_PSX = 4, PICK_STORAGE = 5, PICK_LOSSLESS = 6, PICK_CHOCOBO = 7, PICK_SHORTCUT_ICON = 8, PICK_MODS_FOLDER = 9, PICK_REUSE_STORAGE = 11;
     /** What the All files access detour was for: PICK_STORAGE (Custom folder) or PICK_MODS_FOLDER. */
     private int accessFor = PICK_STORAGE;
     /** Settings > Storage > Custom folder sent the player to grant All files access: pick the folder when they are back. */
@@ -81,6 +81,7 @@ public class LauncherActivity extends Activity {
     private void storageAccessBack() {
         wantStorageFolder = false;
         if (!Storage.allFilesAccess(this)) return;
+        if (accessFor == PICK_REUSE_STORAGE) { pick(PICK_REUSE_STORAGE); return; }
         if (accessFor == PICK_MODS_FOLDER) {
             if (Storage.modsCustom(this) != null && Storage.modsProblem(this) == null) restartLauncher();
             else pick(PICK_MODS_FOLDER);
@@ -3271,7 +3272,7 @@ public class LauncherActivity extends Activity {
 
     /** FF7Recomp 2.0.31: Android's folder picker will not open Android/data, so a copy made there is found here. */
     private static final String APP_FOLDER_HINT = "Copying from a PC over USB? Put the \"FINAL FANTASY VIII\" (or "
-            + "\"FINAL FANTASY VIII Remastered\") folder in Android/data/com.ff8recomp.enhanced/files/game: FF8Recomp finds it there "
+            + "\"FINAL FANTASY VIII Remastered\") folder in Android/data/com.ff8recomp.enhanced.personal/files/game: FF8Recomp finds it there "
             + "by itself (Android does not let the folder picker open Android/data, so don't pick it there).";
 
     private View gamePage() {
@@ -3307,6 +3308,9 @@ public class LauncherActivity extends Activity {
             col.addView(space(14));
         }
         if (!install.hasGame()) {
+            col.addView(button("Use existing FF8Recomp folder…", v -> reuseExistingStorage()));
+            col.addView(text("Already moved your game, mods and saves into a custom folder? Select that folder itself (not its mods or game subfolder). Nothing is moved or downloaded. The first build for this app may still be required.", 15, DIM));
+            col.addView(space(14));
             col.addView(text("FF8Recomp needs your copy of FINAL FANTASY VIII from Steam: the 2013 release or the "
                     + "Remastered, English. Download it here with your Steam account, or pick the game's folder if "
                     + "you already have it on this device: steamapps/common/FINAL FANTASY VIII (the one with "
@@ -3504,7 +3508,7 @@ public class LauncherActivity extends Activity {
         if (have) col.addView(small("Shader settings…", v -> slangParams(cur)));
         if (have) col.addView(small("Turn the shader off", v -> { prefs.edit().putString("slang_preset", "").apply(); show("settings"); }));
         if (pack) col.addView(small("Download RetroArch shaders again", v -> slangDownload()));
-        col.addView(text("Your own presets work too: copy their folder into Android/data/com.ff8recomp.enhanced/files/shaders.", 13, DIM));
+        col.addView(text("Your own presets work too: copy their folder into Android/data/com.ff8recomp.enhanced.personal/files/shaders.", 13, DIM));
     }
 
     private void slangDownload() {
@@ -3678,6 +3682,7 @@ public class LauncherActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null) return;
         if (req == PICK_STORAGE) { pickedStorageFolder(data.getData()); return; }
+        if (req == PICK_REUSE_STORAGE) { pickedExistingStorageFolder(data.getData()); return; }
         if (req == PICK_MODS_FOLDER) { pickedModsFolder(data.getData()); return; }
         if (req == PICK_SHORTCUT_ICON) { pinShortcut(shortcutProfile, data.getData()); return; }
         if (req == PICK_GAME) {
@@ -5241,6 +5246,38 @@ public class LauncherActivity extends Activity {
                     runOnUiThread(this::restartLauncher);
                     return null;
                 }))
+                .setNegativeButton("Cancel", null)
+                .show());
+    }
+
+    /** First-run migration: select an already-populated shared folder, never move or overwrite files. */
+    private void reuseExistingStorage() {
+        if (!canMoveStorage()) return;
+        accessFor = PICK_REUSE_STORAGE;
+        if (Storage.allFilesAccess(this)) { pick(PICK_REUSE_STORAGE); return; }
+        askAllFilesAccess("To use your existing FF8Recomp game, mods and saves");
+    }
+
+    private void pickedExistingStorageFolder(Uri tree) {
+        if (!canMoveStorage()) return;
+        File to = Storage.treeToPath(tree);
+        String why = Storage.customRefusal(this, to);
+        if (why != null) { toastDialog("Not changed: " + why); return; }
+        File game = new File(to, "game");
+        boolean remastered = new File(game, GameInstall.REMASTER_MARKER).isFile();
+        if (!new File(game, "ff8_en.exe").isFile()
+                || !(remastered ? new File(game, "main.zzz").isFile() : new File(game, "Data/lang-en").isDirectory())) {
+            toastDialog("Not changed: choose the existing FF8Recomp folder that contains the game and mods folders.");
+            return;
+        }
+        ff(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setMessage("Use the game files, mods and saves from " + to.getAbsolutePath()
+                        + "? Close the other FF8Recomp app before playing. Nothing will be moved or deleted. "
+                        + "This app may need to build the game once.")
+                .setPositiveButton("Use existing files", (d, w) -> {
+                    try { Storage.useCustom(this, to); restartLauncher(); }
+                    catch (java.io.IOException e) { toastDialog("Not changed: " + e.getMessage()); }
+                })
                 .setNegativeButton("Cancel", null)
                 .show());
     }
