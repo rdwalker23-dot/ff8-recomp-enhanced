@@ -33,6 +33,14 @@ final class PauseMenuPortraitView extends View {
     private int[] party;
     private boolean pending, loading;
     private int generation;
+    private String lastStatus = "";
+
+    private void status(String value) {
+        if (!value.equals(lastStatus)) {
+            lastStatus = value;
+            android.util.Log.d("FF8TopPortraits", value);
+        }
+    }
 
     PauseMenuPortraitView(Context ctx, SurfaceView game, BooleanSupplier enabled) {
         super(ctx);
@@ -40,23 +48,27 @@ final class PauseMenuPortraitView extends View {
         this.enabled = enabled;
         setFocusable(false);
         setClickable(false);
+        setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     private int[] menuParty() {
         int w = game.getWidth(), h = game.getHeight();
-        if (!enabled.getAsBoolean() || !isShown() || h <= 0 || w < h * 1.55f || w > h * 1.95f
-                || !game.getHolder().getSurface().isValid()) return null;
+        if (!enabled.getAsBoolean() || !isShown()) { status("overlay not visible"); return null; }
+        if (h <= 0 || w < h * 1.50f || w > h * 2.40f || !game.getHolder().getSurface().isValid()) {
+            status("unsupported or unavailable game surface " + w + "x" + h); return null;
+        }
         try {
             JSONObject state = new JSONObject(CompanionView.snapshot());
-            if (state.optInt("ready") != 1 || !"menu".equals(state.optString("mode"))) return null;
+            if (state.optInt("ready") != 1 || !"menu".equals(state.optString("mode"))) { status("waiting for menu"); return null; }
             JSONArray list = state.optJSONArray("party");
             // Three visible party cards are required for this layout. Other layouts stay native.
-            if (list == null || list.length() != 3) return null;
+            if (list == null || list.length() != 3) { status("unsupported party layout"); return null; }
             int[] ids = new int[3];
             for (int i = 0; i < ids.length; i++) ids[i] = list.getJSONObject(i).optInt("id", -1);
             return ids;
         } catch (org.json.JSONException e) {
+            status("invalid game snapshot");
             return null;
         }
     }
@@ -81,7 +93,8 @@ final class PauseMenuPortraitView extends View {
                     PixelCopy.request(game, sample, result -> {
                         pending = false;
                         if (tag != generation || !isAttachedToWindow()) return;
-                        if (result != PixelCopy.SUCCESS || reportW != game.getWidth()
+                        if (result != PixelCopy.SUCCESS) { status("surface capture failed: " + result); clear(); return; }
+                        if (reportW != game.getWidth()
                                 || reportH != game.getHeight() || !Arrays.equals(ids, menuParty())) {
                             clear();
                             return;
@@ -91,10 +104,12 @@ final class PauseMenuPortraitView extends View {
                         if (next != null) {
                             slots = next;
                             party = ids;
+                            status("party overview detected");
                             invalidate();
-                        } else clear();
+                        } else { status("party overview not recognized"); clear(); }
                     }, ui);
                 } catch (IllegalArgumentException e) {
+                    status("surface capture unavailable");
                     pending = false;
                     clear();
                 }

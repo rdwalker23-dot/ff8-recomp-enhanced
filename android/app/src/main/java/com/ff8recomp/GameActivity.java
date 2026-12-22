@@ -982,7 +982,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         if (!getIntent().getBooleanExtra("ds_view", false) && availableDisplays != null
                 && availableDisplays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).length > 0) {
             gameFrame.addView(new PauseMenuPortraitView(this, view,
-                    () -> companion != null && companion.isShowing() && !isInPictureInPictureMode()),
+                    () -> ((companion != null && companion.isShowing()) || companionHost != null) && !isInPictureInPictureMode()),
                     new android.widget.FrameLayout.LayoutParams(
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT));

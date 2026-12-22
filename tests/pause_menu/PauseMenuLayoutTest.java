@@ -34,6 +34,11 @@ final class PauseMenuLayoutTest {
                 throw new AssertionError("face must fit the empty gutter next to its own row " + Arrays.deepToString(boxes));
         }
         expect(true, "repeat stable");
+        screen(16, 45, 20, 3);
+        panel(193, 26, 274, 139); // keep the right-hand command column in its normal band
+        expect(true, "narrow safe gutter");
+        for (int[] b : boxes()) if (b[0] < 2 || b[2] >= 16)
+            throw new AssertionError("face must stay in narrow gutter");
         screen(40, 50, 21, 3);
         expect(true, "slightly shifted larger menu");
         rect(5, 40, 39, 130, 0xffeeeeee);

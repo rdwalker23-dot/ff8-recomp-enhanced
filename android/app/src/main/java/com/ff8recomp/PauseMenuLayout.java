@@ -51,7 +51,16 @@ final class PauseMenuLayout {
                 if (score <= bestScore) continue;
                 int faceH = Math.max(10, step - 5);
                 int faceW = Math.max(7, (faceH * w * 3 + h * 8 / 2) / (h * 8));  // near 2:3 at 16:9
-                int x1 = Math.min(left, Math.min(a, b)) - 4, x0 = x1 - faceW;
+                int x1 = Math.min(left, Math.min(a, b)) - 3;
+                // Some menu layouts have only a narrow left margin. Scale the face down
+                // instead of refusing a verified empty location or covering the status text.
+                int available = x1 - 2;
+                if (available < 6) continue;
+                if (faceW > available) {
+                    faceH = Math.max(6, faceH * available / faceW);
+                    faceW = available;
+                }
+                int x0 = x1 - faceW;
                 if (x0 < 2) continue;
                 int[][] bounds = new int[3][4];
                 boolean safe = true;
