@@ -4281,6 +4281,8 @@ public class LauncherActivity extends Activity {
                 + "anywhere until you share it.", 14, DIM));
         String exit = Reports.lastGameExit(this);
         if (exit != null) { col.addView(space(4)); col.addView(text("The game last closed: " + exit, 14, TEXT)); }
+        String portraitStatus = GameBuild.readText(new File(getFilesDir(), "portrait-status.txt")).trim();
+        if (!portraitStatus.isEmpty()) { col.addView(space(4)); col.addView(text("Top portraits: " + portraitStatus, 14, TEXT)); }
         col.addView(space(4));
         java.util.List<File> saves = Reports.saves(this);
         CheckBox s = new CheckBox(this);

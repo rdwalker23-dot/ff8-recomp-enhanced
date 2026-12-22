@@ -20,8 +20,11 @@ final class PauseMenuLayout {
         for (int y = h / 7; y < h * 4 / 5; y++) {
             int at = y * w;
             for (int x = w / 32; x < w / 4; x++) {
-                if (luma[at + x - 3] > 85 || luma[at + x + 5] < 105) continue;
-                if (luma[at + x + 14] - luma[at + x - 3] < 45 || luma[at + x + w / 4] < 102) continue;
+                // Panel colors are configurable; use contrast with the dark outer gutter,
+                // not a hard-coded light-gray fill. Real default menus can be below 105 luma.
+                int outside = luma[at + x - 3];
+                if (outside > 85 || luma[at + x + 5] - outside < 30) continue;
+                if (luma[at + x + 14] - outside < 35 || luma[at + x + w / 4] - outside < 40) continue;
                 edge[y] = x;
                 break;
             }
@@ -39,14 +42,24 @@ final class PauseMenuLayout {
                 if (Math.abs(left - a) > 4 || Math.abs(left - b) > 4
                         || Math.abs(left - reserveA) > 5 || Math.abs(left - reserveB) > 5) continue;
                 // Besides the row layout, the native right-hand command column must be present.
-                if (luma[(top + step) * w + right] < 104 || luma[(top + 3 * step) * w + right] < 104) continue;
+                // Require the right command panel to be brighter than the blank outer margin.
+                // Its fill may also use the dark default gradient.
+                int outside0 = luma[(top + step) * w + 1];
+                int outside1 = luma[(top + 3 * step) * w + 1];
+                if (luma[(top + step) * w + right] - outside0 < 35
+                        || luma[(top + 3 * step) * w + right] - outside1 < 35) continue;
                 int s0 = gap(luma, w, left, top, tol);
                 int s1 = gap(luma, w, left, top + step, tol);
                 int s2 = gap(luma, w, left, top + 2 * step, tol);
                 int s3 = gap(luma, w, left, top + 3 * step, tol);
                 // In the taller reserve panel there is no fifth separator at the same interval.
+                int extendedTol = Math.max(tol, step / 3);
                 if (s0 < 7000 || s1 < 7000 || s2 < 7000 || s3 < 7000
-                        || gap(luma, w, left, top + 4 * step, Math.max(tol, step / 3)) >= 6000) continue;
+                        || gap(luma, w, left, top + 4 * step, extendedTol) >= 6000) continue;
+                // Do not mistake the bottom three of four rows for the first three.
+                // The help panel above must not have another evenly spaced separator.
+                if (top - step - extendedTol >= 4
+                        && gap(luma, w, left, top - step, extendedTol) >= 6000) continue;
                 int score = s0 + s1 + s2 + s3;
                 if (score <= bestScore) continue;
                 int faceH = Math.max(10, step - 5);

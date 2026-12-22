@@ -34,11 +34,23 @@ final class PauseMenuPortraitView extends View {
     private boolean pending, loading;
     private int generation;
     private String lastStatus = "";
+    private boolean reportedMenuAttempt;
 
     private void status(String value) {
         if (!value.equals(lastStatus)) {
             lastStatus = value;
             android.util.Log.d("FF8TopPortraits", value);
+            // Preserve the most recent actual menu check after returning to the launcher.
+            // This is a status sentence only, not a frame, save, character name, or file path.
+            boolean attempt = value.startsWith("party overview") || value.startsWith("portraits drawn")
+                    || value.startsWith("surface capture") || value.equals("unsupported party layout");
+            if (attempt) reportedMenuAttempt = true;
+            if (!reportedMenuAttempt || attempt) {
+                try {
+                    java.nio.file.Files.write(new File(getContext().getFilesDir(), "portrait-status.txt").toPath(),
+                            value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch (java.io.IOException ignored) { }
+            }
         }
     }
 
@@ -102,9 +114,9 @@ final class PauseMenuPortraitView extends View {
                         sample.getPixels(pixels, 0, W, 0, 0, W, H);
                         int[][] next = PauseMenuLayout.find(pixels, W, H);
                         if (next != null) {
+                            if (slots == null) status("party overview detected");
                             slots = next;
                             party = ids;
-                            status("party overview detected");
                             invalidate();
                         } else { status("party overview not recognized"); clear(); }
                     }, ui);
@@ -140,10 +152,14 @@ final class PauseMenuPortraitView extends View {
         if (slots == null || party == null) return;
         float sx = (float) game.getWidth() / W, sy = (float) game.getHeight() / H;
         float dx = game.getLeft() - getLeft(), dy = game.getTop() - getTop();
+        int drawn = 0;
+        Bitmap[] loaded = faces;
         for (int i = 0; i < slots.length; i++) {
             int[] s = slots[i];
             box.set(dx + sx * s[0], dy + sy * s[1], dx + sx * s[2], dy + sy * s[3]);
-            draw.draw(canvas, faces, party[i], box);
+            draw.draw(canvas, loaded, party[i], box);
+            if (loaded != null && party[i] >= 0 && party[i] < loaded.length && loaded[party[i]] != null) drawn++;
         }
+        status("portraits drawn: " + drawn + "/" + slots.length);
     }
 }
